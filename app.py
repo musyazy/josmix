@@ -3,7 +3,6 @@ import streamlit as st
 
 from standards import aci, sni
 from utils import auth
-from ui import inputs
 from ui.admin import tampilkan_panel_admin
 from ui.dashboard import tampilkan_dashboard
 from ui.halaman_beton import halaman_beton
@@ -22,12 +21,18 @@ pengguna = gerbang_login()
 STANDAR = {"Standar SNI (03-2834-2000) - konvensional": sni, "Standar ACI 211.1 - boleh admixture": aci}
 admin = auth.adalah_admin(pengguna)
 menu = navigasi_sidebar(admin, auth.jumlah_permintaan() if admin else 0)
+# Standar untuk halaman Beton dipilih hanya melalui dropdown di tab Mix Design.
+# Tidak ada lagi radio button standar di sidebar.
 if menu == MENU_BETON:
-    with st.sidebar:
-        st.markdown('<div class="nav-judul">Standar perhitungan</div>', unsafe_allow_html=True)
-        modul = STANDAR[inputs.radio("Standar perhitungan", list(STANDAR), "standar", label_visibility="collapsed")]
+    nama_standar = st.session_state.get("standar_mixdesign", list(STANDAR)[0])
 else:
-    modul = STANDAR[st.session_state.get("v:standar", list(STANDAR)[0])]
+    nama_standar = st.session_state.get(
+        "standar_mixdesign",
+        st.session_state.get("v:standar", list(STANDAR)[0]),
+    )
+if nama_standar not in STANDAR:
+    nama_standar = list(STANDAR)[0]
+modul = STANDAR[nama_standar]
 
 kop = input_kop_sidebar()
 sidebar_proyek(kop["no_dokumen"].replace("/", "-"))
