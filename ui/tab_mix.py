@@ -117,7 +117,7 @@ def _kartu_admixture(modul):
         st.markdown("##### 🧴 Bahan tambah kimia (admixture)")
         if modul is sni:
             st.markdown(ui.badge("SNI KONVENSIONAL", "info") + " &nbsp; Standar SNI tidak menggunakan bahan tambah. "
-                        "Pilih Standar ACI 211.1 di sidebar untuk memakai admixture.", unsafe_allow_html=True)
+                        "Pilih Standar ACI 211.1 pada dropdown di bagian Mix Design untuk memakai admixture.", unsafe_allow_html=True)
             return Admixture(), False
         tipe = inputs.pilih("Jenis admixture", list(TIPE_ADMIXTURE), "adm_tipe")
         awal = nilai_awal_tipe(tipe)
@@ -190,7 +190,7 @@ def _tabel_langkah(hasil):
 def tampilkan_tab_mix(modul, lab, kop, dasar):
     """Render tab; mengembalikan bundle hasil (dipakai tab lain dan dokumen) atau None."""
     st.markdown(_MIX_LAYOUT_CSS, unsafe_allow_html=True)
-    # Tampilkan standar aktif di workspace Mix Design, tetap mengikuti pilihan sidebar.
+    # Tampilkan standar aktif yang dipilih melalui dropdown di tab Mix Design.
     if modul is sni:
         _std_title = "SNI 03-2834-2000"
         _std_desc = "Metode perencanaan campuran beton konvensional · pengaturan FAS, semen minimum, dan parameter grafik/tabel SNI."
