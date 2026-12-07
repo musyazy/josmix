@@ -19,9 +19,13 @@ def tampilkan_tab_trialmix(bundle):
         c = st.columns(4)
         target = inputs.angka("Slump target (mm)", 0.0, 250.0, float(bundle["slump"]), 5.0, "tm_target", kolom=c[0])
         uji = inputs.angka("Slump hasil uji (mm)", 0.0, 250.0, float(bundle["slump"]), 5.0, "tm_uji", kolom=c[1])
-        umur = inputs.pilih("Umur uji kuat tekan (hari)", prediksi.UMUR_UJI, "tm_umur", 1, c[2])
+        umur = inputs.angka(
+            "Umur uji kuat tekan (hari)",
+            1, 365, 7, 1, "tm_umur_manual", kolom=c[2],
+            help="Masukkan umur pengujian dalam hari (1–365). Nilai ini langsung digunakan dalam prediksi Trial Mix.",
+        )
         f_uji = inputs.angka("Kuat tekan rata-rata (MPa)", 0.0, 120.0, 0.0, 0.5, "tm_f", kolom=c[3])
-        st.caption(f"Kuat tekan dalam bentuk benda uji f'c ({bundle.get('bentuk_uji', 'silinder')}). Kosongkan (0) bila hanya mengoreksi slump.")
+        st.caption(f"Kuat tekan dalam bentuk benda uji f'c ({bundle.get('bentuk_uji', 'silinder')}). Kosongkan (0) bila hanya mengoreksi slump.\n\nUmur uji dapat diatur bebas (1–365 hari); prediksi di luar umur acuan merupakan estimasi/ekstrapolasi.")
     try:
         r = trialmix.saran_trial_mix(
             air=t.air, semen=t.semen, halus=t.agregat_halus, kasar=t.agregat_kasar, fas=bundle["fas"], fcr=bundle["fcr"], fc=bundle["fc"],

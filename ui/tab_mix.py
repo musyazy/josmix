@@ -18,11 +18,11 @@ _FMT_BENTUK = lambda b: "Alami (sungai/gunung)" if b == "alami" else "Batu pecah
 
 _MIX_LAYOUT_CSS = """
 <style>
-.mix-workflow-head,.mix-results-head{padding:14px 17px;margin:5px 0 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);border-left:4px solid var(--gold);}
-.mix-workflow-kicker,.mix-results-kicker{font-size:.68rem;letter-spacing:.14em;font-weight:800;color:var(--blue);margin-bottom:4px;}
-.mix-workflow-title,.mix-results-title{font-size:1.22rem;font-weight:850;color:var(--text);line-height:1.25;}
-.mix-workflow-desc,.mix-results-desc{font-size:.82rem;color:var(--muted);margin-top:4px;line-height:1.5;}
-.mix-results-head{margin-top:18px;}
+.mix-workflow-head,.mix-results-head{padding:13px 17px 14px;margin:5px 0 12px;border:1px solid #29445d;border-radius:13px;background:linear-gradient(105deg,rgba(19,48,76,.86),rgba(14,28,44,.78));}
+.mix-workflow-kicker,.mix-results-kicker{font-size:.68rem;letter-spacing:.14em;font-weight:800;color:#56c8e8;margin-bottom:4px;}
+.mix-workflow-title,.mix-results-title{font-size:1.22rem;font-weight:800;color:#edf5ff;line-height:1.25;}
+.mix-workflow-desc,.mix-results-desc{font-size:.82rem;color:#a2b6cc;margin-top:4px;line-height:1.5;}
+.mix-results-head{margin-top:18px;background:linear-gradient(105deg,rgba(16,42,65,.75),rgba(13,23,38,.7));}
 </style>
 """
 
@@ -190,6 +190,23 @@ def _tabel_langkah(hasil):
 def tampilkan_tab_mix(modul, lab, kop, dasar):
     """Render tab; mengembalikan bundle hasil (dipakai tab lain dan dokumen) atau None."""
     st.markdown(_MIX_LAYOUT_CSS, unsafe_allow_html=True)
+    # Tampilkan standar aktif di workspace Mix Design, tetap mengikuti pilihan sidebar.
+    if modul is sni:
+        _std_title = "SNI 03-2834-2000"
+        _std_desc = "Metode perencanaan campuran beton konvensional · pengaturan FAS, semen minimum, dan parameter grafik/tabel SNI."
+        _std_badge = "SNI AKTIF"
+    else:
+        _std_title = "ACI 211.1-91"
+        _std_desc = "Metode perencanaan campuran ACI · pemilihan air, volume agregat kasar, dan opsi admixture sesuai pengaturan."
+        _std_badge = "ACI AKTIF"
+    st.markdown(f"""
+    <div class="mix-standard-banner">
+      <div class="mix-standard-top"><span class="mix-standard-kicker">STANDAR PERHITUNGAN</span><span class="mix-standard-badge">{_std_badge}</span></div>
+      <div class="mix-standard-title">{_std_title}</div>
+      <div class="mix-standard-desc">{_std_desc}</div>
+      <div class="mix-standard-foot">Standar dipilih melalui panel metode di tab Mix Design dan diterapkan pada seluruh hasil perhitungan terkait.</div>
+    </div>
+    """, unsafe_allow_html=True)
     if lab is None:
         st.info("Lengkapi data pada tab Agregat Halus dan Agregat Kasar terlebih dahulu.")
         return None

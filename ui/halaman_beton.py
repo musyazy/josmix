@@ -2,6 +2,8 @@
 troubleshooter slump, penerimaan 28 hari, laporan & CoA."""
 import streamlit as st
 
+from standards import aci, sni
+
 from ui.tab_agregat import gabung_lab, tampilkan_tab_agregat
 from ui.tab_bandingkan import tampilkan_tab_bandingkan
 from ui.tab_grafik import tampilkan_tab_grafik
@@ -15,10 +17,25 @@ from ui.tab_trialmix import tampilkan_tab_trialmix
 
 def halaman_beton(modul, kop):
     """Render halaman dan simpan hasil (_lab, _bundle, _prediksi, _penerimaan) untuk menu Inventory & Cost Estimation."""
-    st.subheader("🏗️ Pekerjaan Beton")
-    dasar = kartu_dasar(modul)            # di atas tab: ukuran maks mempengaruhi acuan gradasi kerikil
+    st.markdown('<div class="page-intro"><div class="icon">🏗️</div><div><div class="heading">Pekerjaan Beton</div><div class="desc">Perencanaan campuran · pengujian material · evaluasi mutu · dokumentasi</div></div></div>', unsafe_allow_html=True)
+    opsi_standar = {"Standar SNI (03-2834-2000) - konvensional": sni, "Standar ACI 211.1 - boleh admixture": aci}
     tabs = st.tabs(["🧮 Mix Design", "⚖️ SNI vs ACI", "🧪 Agregat Halus", "🧪 Agregat Kasar", "📈 Grafik", "🔮 Prediksi Umur Dini",
                     "🧫 Trial Mix", "🛠️ Slump vs W/C", "✅ Penerimaan 28 Hari", "🖨️ Laporan & CoA"])
+    # Pemilihan standar dipindahkan ke dalam tab Mix Design, bukan di atas seluruh tab.
+    with tabs[0]:
+        nama_standar = st.session_state.get("standar_mixdesign", "Standar SNI (03-2834-2000) - konvensional")
+        if nama_standar not in opsi_standar:
+            nama_standar = list(opsi_standar)[0]
+        with st.container(border=True):
+            st.markdown("**Standar perhitungan Mix Design**")
+            nama_standar = st.selectbox(
+                "Pilih metode perhitungan", list(opsi_standar),
+                index=list(opsi_standar).index(nama_standar),
+                key="standar_mixdesign", label_visibility="collapsed",
+            )
+            st.caption("Pilih metode SNI atau ACI untuk perhitungan pada workspace Mix Design.")
+        modul = opsi_standar[nama_standar]
+        dasar = kartu_dasar(modul)
     # Data lab dihitung lebih dulu karena dipakai tab lain.
     with tabs[2]:
         fine = tampilkan_tab_agregat("halus")
