@@ -16,19 +16,39 @@ from utils.dokumen import NAMA_TINGKAT, bangun_laporan, siapkan_bundle
 
 _FMT_BENTUK = lambda b: "Alami (sungai/gunung)" if b == "alami" else "Batu pecah (mesin)"
 
+_MIX_LAYOUT_CSS = """
+<style>
+.mix-workflow-head,.mix-results-head{padding:14px 17px;margin:5px 0 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);border-left:4px solid var(--gold);}
+.mix-workflow-kicker,.mix-results-kicker{font-size:.68rem;letter-spacing:.14em;font-weight:800;color:var(--blue);margin-bottom:4px;}
+.mix-workflow-title,.mix-results-title{font-size:1.22rem;font-weight:850;color:var(--text);line-height:1.25;}
+.mix-workflow-desc,.mix-results-desc{font-size:.82rem;color:var(--muted);margin-top:4px;line-height:1.5;}
+.mix-results-head{margin-top:18px;}
+</style>
+"""
+
 
 def kartu_dasar(modul):
     """Parameter dasar (dirender di atas tab). Mengembalikan dict."""
+    st.markdown(_MIX_LAYOUT_CSS, unsafe_allow_html=True)
+    st.markdown("""
+    <div class="mix-workflow-head">
+      <div class="mix-workflow-kicker">MIX DESIGN WORKSPACE · PARAMETER INPUT</div>
+      <div class="mix-workflow-title">Parameter rencana campuran</div>
+      <div class="mix-workflow-desc">Tetapkan target beton dan karakteristik material. Data ini menjadi dasar seluruh perhitungan standar.</div>
+    </div>
+    """, unsafe_allow_html=True)
     with st.container(border=True):
-        st.markdown("##### 🎯 Parameter dasar")
-        c = st.columns(4)
+        st.markdown("**01 · Target beton**")
+        c = st.columns(4, gap="medium")
         fc = inputs.angka("Kuat tekan rencana f'c (MPa)", 10.0, 80.0, 30.0, 0.5, "fc", kolom=c[0])
         slump = inputs.angka("Slump rencana (mm)", 0.0, 250.0, 100.0, 5.0, "slump", kolom=c[1])
         ukuran_opsi = modul.UKURAN_MAKS_TERSEDIA
         ukuran = inputs.pilih("Ukuran maks. agregat kasar (mm)", ukuran_opsi, f"ukuran_{modul.__name__}",
                               min(2, len(ukuran_opsi) - 1), kolom=c[2])
         semen = inputs.pilih("Jenis semen", list(mdb.JENIS_SEMEN), "jenis_semen", kolom=c[3])
-        d = st.columns(4)
+        st.divider()
+        st.markdown("**02 · Material dan benda uji**")
+        d = st.columns(4, gap="medium")
         bentuk_h = inputs.radio("Jenis agregat halus", ["alami", "batu pecah"], "bentuk_h", 0, d[0], horizontal=True, format_func=_FMT_BENTUK)
         bentuk_k = inputs.radio("Jenis agregat kasar", ["alami", "batu pecah"], "bentuk_k", 1, d[1], horizontal=True, format_func=_FMT_BENTUK)
         if modul is sni:
@@ -169,6 +189,7 @@ def _tabel_langkah(hasil):
 
 def tampilkan_tab_mix(modul, lab, kop, dasar):
     """Render tab; mengembalikan bundle hasil (dipakai tab lain dan dokumen) atau None."""
+    st.markdown(_MIX_LAYOUT_CSS, unsafe_allow_html=True)
     if lab is None:
         st.info("Lengkapi data pada tab Agregat Halus dan Agregat Kasar terlebih dahulu.")
         return None
@@ -188,6 +209,9 @@ def tampilkan_tab_mix(modul, lab, kop, dasar):
         st.error(f"Input tidak valid: {e}")
         return None
 
+    t = hasil.teoritis  # komposisi teoritis sesuai kondisi standar
+    lap = hasil.lapangan  # komposisi lapangan hasil koreksi kadar air agregat
+
     bundle = dict(hasil=hasil, hasil_dasar=dasar_h, standar=hasil.standar, modul=modul, modul_sni=modul is sni, extra=extra,
                   fc=fc, fcr=hasil.fcr, fas=hasil.fas, slump=slump, ukuran=ukuran, halus=halus, kasar=kasar, adm=adm,
                   bj_semen=extra["bj_semen"], kelompok_semen=mdb.JENIS_SEMEN[semen_nama]["kelompok"], semen_nama=semen_nama,
@@ -196,54 +220,68 @@ def tampilkan_tab_mix(modul, lab, kop, dasar):
                   beton_ae=bool(extra.get("beton_ae", False)), fas_maks=extra.get("fas_maks"))
     siapkan_bundle(bundle, lab)
 
-    _panel_otomatis(modul, hasil)
-    lap, t = hasil.lapangan, hasil.teoritis
-    with st.container(border=True):
-        st.markdown("##### 🧱 Kebutuhan material per 1 m³ beton (kondisi lapangan)")
-        cols = st.columns(5 if adm.aktif else 4)
-        cols[0].metric("Semen", f"{lap.semen:.1f} kg")
-        cols[1].metric("Air (ditambahkan)", f"{lap.air:.1f} kg")
-        cols[2].metric(f"Pasir - {halus.nama}", f"{lap.agregat_halus:.1f} kg")
-        cols[3].metric(f"Kerikil - {kasar.nama}", f"{lap.agregat_kasar:.1f} kg")
-        if adm.aktif:
-            cols[4].metric(adm.nama, f"{lap.admixture:.2f} kg", f"{lap.admixture_liter:.2f} liter", delta_color="off")
-        bahan = ["Semen", "Air", f"Agregat halus - {halus.nama}", f"Agregat kasar - {kasar.nama}"]
-        teor = [t.semen, t.air, t.agregat_halus, t.agregat_kasar]
-        lapa = [lap.semen, lap.air, lap.agregat_halus, lap.agregat_kasar]
-        if adm.aktif:
-            bahan.append(f"Admixture - {adm.nama}")
-            teor.append(t.admixture)
-            lapa.append(lap.admixture)
-        tabel = pd.DataFrame({"Bahan": bahan, f"Teoritis ({hasil.kondisi_teoritis}) kg/m³": teor, "Lapangan kg/m³": lapa,
-                              f"Campuran uji {volume_uji:g} m³ (kg)": [x * volume_uji for x in lapa]})
-        ui.tampilkan_tabel(tabel)
-        st.caption(f"Total massa teoritis {t.total():.0f} kg/m³ · semen : pasir : kerikil = "
-                   f"1 : {lap.agregat_halus / lap.semen:.2f} : {lap.agregat_kasar / lap.semen:.2f} · air/semen lapangan {lap.air / lap.semen:.2f}")
-        if dasar_h is not None:
-            ds, da = dasar_h.lapangan.semen - lap.semen, dasar_h.lapangan.air - lap.air
-            st.info(f"Dibanding tanpa admixture: semen {'-' if ds >= 0 else '+'}{abs(ds):.1f} kg/m³, "
-                    f"air lapangan {'-' if da >= 0 else '+'}{abs(da):.1f} kg/m³.")
-
-    with st.container(border=True):
-        st.markdown("##### ✅ Pemeriksaan mutu & status")
-        ui.tampilkan_tabel(_tabel_pemeriksaan(bundle["pemeriksaan"]), kolom_html=["Status"])
-    with st.expander("Rincian langkah perhitungan (rumus dan substitusi)"):
-        st.dataframe(_tabel_langkah(hasil), hide_index=True)
-        if inputs.centang("Tampilkan rumus bentuk LaTeX", "tampil_latex", False):
-            for l in hasil.langkah:
-                if l.latex:
-                    st.caption(f"{l.uraian}  ·  {l.substitusi}  ·  hasil {l.nilai} {l.satuan}")
-                    st.latex(l.latex)
-    with st.expander("Rekap data uji laboratorium agregat"):
-        ui.tampilkan_tabel(rekap_lab(lab), kolom_html=["Agregat halus (pasir)", "Agregat kasar (split/kerikil)"])
-
-    laporan = bangun_laporan(kop, lab, bundle, st.session_state.get("_prediksi"), st.session_state.get("_penerimaan"))
-    if laporan.draft:
-        st.warning(laporan.pesan_draft)
-    pdf, galat = ekspor.pdf(laporan)
-    if pdf is not None:
-        st.download_button("📄 Unduh laporan lengkap (PDF)", pdf, file_name=f"Laporan-{kop['no_dokumen'].replace('/', '-') or 'mix-design'}.pdf",
-                           mime="application/pdf", key="dl_laporan_mix")
-    else:
-        st.warning(f"{galat}. Gunakan tab Laporan & CoA untuk unduhan HTML atau Word.")
+    st.markdown("""
+    <div class="mix-results-head">
+      <div class="mix-results-kicker">DESIGN OUTPUT</div>
+      <div class="mix-results-title">Hasil perencanaan campuran</div>
+      <div class="mix-results-desc">Hasil teoritis dan kebutuhan material ditampilkan terpisah agar mudah ditinjau sebelum trial mix.</div>
+    </div>
+    """, unsafe_allow_html=True)
+    panel = st.tabs(["01 · Ringkasan", "02 · Material", "03 · Mutu", "04 · Perhitungan & Dokumen"])
+    with panel[0]:
+        st.markdown("#### Parameter hasil perhitungan")
+        _panel_otomatis(modul, hasil)
+        st.caption("Parameter otomatis mengikuti standar yang dipilih dan data laboratorium agregat.")
+    with panel[1]:
+        with st.container(border=True):
+            st.markdown("#### Proporsi material rencana")
+            st.caption("Takaran kondisi lapangan setelah koreksi kelembapan dan penyerapan material. Nilai batch dihitung mengikuti volume campuran uji yang ditentukan di atas.")
+            cols = st.columns(5 if adm.aktif else 4, gap="medium")
+            cols[0].metric("Semen", f"{lap.semen:.1f} kg")
+            cols[1].metric("Air yang ditambahkan", f"{lap.air:.1f} kg")
+            cols[2].metric(f"Pasir · {halus.nama}", f"{lap.agregat_halus:.1f} kg")
+            cols[3].metric(f"Kerikil · {kasar.nama}", f"{lap.agregat_kasar:.1f} kg")
+            if adm.aktif:
+                cols[4].metric(adm.nama, f"{lap.admixture:.2f} kg", f"{lap.admixture_liter:.2f} liter", delta_color="off")
+            bahan = ["Semen", "Air", f"Agregat halus - {halus.nama}", f"Agregat kasar - {kasar.nama}"]
+            teor = [t.semen, t.air, t.agregat_halus, t.agregat_kasar]
+            lapa = [lap.semen, lap.air, lap.agregat_halus, lap.agregat_kasar]
+            if adm.aktif:
+                bahan.append(f"Admixture - {adm.nama}")
+                teor.append(t.admixture)
+                lapa.append(lap.admixture)
+            tabel = pd.DataFrame({"Bahan": bahan, f"Teoritis ({hasil.kondisi_teoritis}) kg/m³": teor, "Lapangan kg/m³": lapa,
+                                  f"Campuran uji {volume_uji:g} m³ (kg)": [x * volume_uji for x in lapa]})
+            ui.tampilkan_tabel(tabel)
+            st.caption(f"Total massa teoritis {t.total():.0f} kg/m³ · semen : pasir : kerikil = "
+                      f"1 : {lap.agregat_halus / lap.semen:.2f} : {lap.agregat_kasar / lap.semen:.2f} · air/semen lapangan {lap.air / lap.semen:.2f}")
+            if dasar_h is not None:
+                ds, da = dasar_h.lapangan.semen - lap.semen, dasar_h.lapangan.air - lap.air
+                st.info(f"Dibanding tanpa admixture: semen {'-' if ds >= 0 else '+'}{abs(ds):.1f} kg/m³, "
+                        f"air lapangan {'-' if da >= 0 else '+'}{abs(da):.1f} kg/m³.")
+    with panel[2]:
+        with st.container(border=True):
+            st.markdown("#### Evaluasi mutu campuran")
+            st.caption("Status menunjukkan hasil evaluasi terhadap parameter/batas standar yang tersedia dalam aplikasi.")
+            ui.tampilkan_tabel(_tabel_pemeriksaan(bundle["pemeriksaan"]), kolom_html=["Status"])
+    with panel[3]:
+        with st.expander("Langkah perhitungan (rumus dan substitusi)", expanded=False):
+            st.dataframe(_tabel_langkah(hasil), hide_index=True, use_container_width=True)
+            if inputs.centang("Tampilkan rumus bentuk LaTeX", "tampil_latex", False):
+                for l in hasil.langkah:
+                    if l.latex:
+                        st.caption(f"{l.uraian}  ·  {l.substitusi}  ·  hasil {l.nilai} {l.satuan}")
+                        st.latex(l.latex)
+        with st.expander("Rekap data uji laboratorium agregat", expanded=False):
+            ui.tampilkan_tabel(rekap_lab(lab), kolom_html=["Agregat halus (pasir)", "Agregat kasar (split/kerikil)"])
+        st.markdown("#### Dokumen hasil")
+        laporan = bangun_laporan(kop, lab, bundle, st.session_state.get("_prediksi"), st.session_state.get("_penerimaan"))
+        if laporan.draft:
+            st.warning(laporan.pesan_draft)
+        pdf, galat = ekspor.pdf(laporan)
+        if pdf is not None:
+            st.download_button("📄 Unduh laporan lengkap (PDF)", pdf, file_name=f"Laporan-{kop['no_dokumen'].replace('/', '-') or 'mix-design'}.pdf",
+                               mime="application/pdf", key="dl_laporan_mix")
+        else:
+            st.warning(f"{galat}. Gunakan tab Laporan & CoA untuk unduhan HTML atau Word.")
     return bundle

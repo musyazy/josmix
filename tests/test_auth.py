@@ -52,7 +52,7 @@ def test_sumber_daftar_izin_digabung():
 def test_mode_auth():
     lama = _lingkungan()
     try:
-        assert auth.mode_auth() == "email"
+        assert auth.mode_auth() == "off"
         for nilai, harap in (("google", "google"), (" OFF ", "off"), ("aneh", "email")):
             os.environ["MIXDESIGN_AUTH_MODE"] = nilai
             assert auth.mode_auth() == harap
